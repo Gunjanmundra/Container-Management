@@ -4,8 +4,8 @@ from fastapi import HTTPException
 from fastapi import status
 from sqlalchemy.orm import Session
 
-from app.database.dependencies import get_db
-from app.schemas.user import UserLogin
+from app.database.session import get_db
+from app.schemas.auth import LoginRequest
 from app.services.auth_service import auth_service
 
 router = APIRouter(
@@ -16,14 +16,14 @@ router = APIRouter(
 
 @router.post("/login")
 def login(
-    request: UserLogin,
+    request: LoginRequest,
     db: Session = Depends(get_db),
 ):
     """
     Authenticate a user and return an access token.
     """
 
-    user = auth_service.authenticate_user(
+    user = auth_service.authentic_user(
         db=db,
         email=request.email,
         password=request.password,
