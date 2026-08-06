@@ -22,6 +22,11 @@ const menuItems = [
     icon: LayoutDashboard,
   },
   {
+    title: "Sales Contracts",
+    href: "/sales-contracts",
+    icon: FileText,
+  },
+  {
     title: "Containers",
     href: "/containers",
     icon: Package,

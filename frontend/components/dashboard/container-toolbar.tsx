@@ -1,8 +1,8 @@
 "use client";
 
 import { RotateCcw, Search } from "lucide-react";
-import FilterButton from "@/components/common/FilterButton";
-import Dropdown from "../common/Dropdown";
+import FilterButton from "@/components/common/filter-button";
+import Dropdown from "../common/dropdown";
 
 export default function ContainerToolbar() {
   return (

@@ -1,5 +1,5 @@
-import Table from "@/components/common/Table";
-import Badge from "@/components/common/Badge";
+import Table from "@/components/common/table";
+import Badge from "@/components/common/badge";
 import { Container } from "@/types/container";
 
 const containers: Container[] = [

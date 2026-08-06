@@ -9,7 +9,7 @@ import {
   Flag,
 } from "lucide-react";
 
-import StatCard from "./StatCard";
+import StatCard from "./stat-card";
 
 const stats = [
   {

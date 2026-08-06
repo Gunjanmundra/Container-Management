@@ -14,7 +14,7 @@ class AuthService:
     Handles authentication business logic.
     """
 
-    def authentic_user(
+    def authenticate_user(
         self,
         db: Session,
         email: str,

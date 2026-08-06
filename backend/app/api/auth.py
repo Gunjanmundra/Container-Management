@@ -23,7 +23,7 @@ def login(
     Authenticate a user and return an access token.
     """
 
-    user = auth_service.authentic_user(
+    user = auth_service.authenticate_user(
         db=db,
         email=request.email,
         password=request.password,

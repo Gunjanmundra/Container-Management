@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Sidebar from "./Sidebar";
-import MobileHeader from "./MobileHeader";
+import Sidebar from "./side-bar";
+import MobileHeader from "./mobile-header";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;

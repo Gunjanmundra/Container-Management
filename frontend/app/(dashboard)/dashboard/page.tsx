@@ -1,5 +1,5 @@
-import DashboardStats from "@/components/dashboard/DashboardStats";
-import ContainerOverview from "@/components/dashboard/ContainerOverview";
+import DashboardStats from "@/components/dashboard/dashboard-stats";
+import ContainerOverview from "@/components/dashboard/container-overview";
 
 export default function DashboardPage() {
   return (

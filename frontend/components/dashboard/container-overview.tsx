@@ -1,7 +1,7 @@
-import Card from "@/components/common/Card";
-import ContainerToolbar from "./ContainerToolbar";
-import ContainerTable from "./ContainerTable";
-import ContainerPagination from "./ContainerPagination";
+import Card from "@/components/common/card";
+import ContainerToolbar from "./container-toolbar";
+import ContainerTable from "./container-table";
+import ContainerPagination from "./container-pagination";
 import { ArrowRight } from "lucide-react";
 
 export default function ContainerOverview() {
