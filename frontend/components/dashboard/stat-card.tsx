@@ -1,4 +1,4 @@
-import Card from "@/components/common/card";
+import Card from "@/components/ui/common/card";
 import { LucideIcon } from "lucide-react";
 
 interface StatCardProps {

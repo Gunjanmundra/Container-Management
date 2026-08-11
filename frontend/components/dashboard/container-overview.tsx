@@ -1,4 +1,4 @@
-import Card from "@/components/common/card";
+import Card from "@/components/ui/common/card";
 import ContainerToolbar from "./container-toolbar";
 import ContainerTable from "./container-table";
 import ContainerPagination from "./container-pagination";
