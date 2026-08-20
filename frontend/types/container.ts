@@ -1,10 +1,55 @@
-export interface Container{
-    id: number;
-    containerNo: string;
-    company: string;
-    origin: string;
-    destination: string;
-    status: "Delivered" | "In Transit" | "Delayed" | "Pending";
-    eta: string;
-    amount: number;
+export type ContainerArrivalStatus =
+  | "PENDING"
+  | "IN_TRANSIT"
+  | "DELIVERED"
+  | "DELAYED";
+
+export type ContainerSize = "20" | "40";
+
+export interface Container {
+  id: string;
+
+  container_no: string;
+  description: string;
+  company_name: string;
+
+  job_no: string | null;
+  invoice_no: string | null;
+
+  pol: string | null;
+  destination: string | null;
+
+  actual_qty_mt: number;
+
+  arrival_status: ContainerArrivalStatus;
+
+  eta_date: string | null;
+  actual_date: string | null;
+
+  advance_payment_amount: number | null;
+  advance_payment_date: string | null;
+
+  released_date: string | null;
+  released_amount: number | null;
+
+  bl_no: string | null;
+  boe_no: string | null;
+
+  shipping_line: string | null;
+  container_size: ContainerSize;
+
+  remarks: string | null;
+
+  free_days: number | null;
+  last_date_of_container: string | null;
+
+  claims: boolean;
+
+  created_by: {
+    id: string;
+    name: string;
+  };
+
+  created_at: string;
+  updated_at: string;
 }

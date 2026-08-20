@@ -70,5 +70,21 @@ class SalesContractRepository:
             sales_contract_id=sales_contract.id,
         )
 
+    def update(
+        self,
+        db: Session,
+        sales_contract: SalesContract,
+    ) -> SalesContract:
+
+        db.add(sales_contract)
+        db.commit()
+
+        db.refresh(sales_contract)
+
+        return self.get_by_id(
+            db=db,
+            sales_contract_id=sales_contract.id,
+        )
+
 
 sales_contract_repository = SalesContractRepository()

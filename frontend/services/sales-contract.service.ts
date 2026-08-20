@@ -11,7 +11,7 @@ class SalesContractService {
     return response.data;
   }
 
-  async getById(id: string): Promise<SalesContract> {
+  async getById(id: number): Promise<SalesContract> {
     const response = await api.get(`/sales-contracts/${id}`);
     return response.data;
   }
@@ -24,7 +24,7 @@ class SalesContractService {
   }
 
   async update(
-    id: string,
+    id: number,
     payload: UpdateSalesContractRequest
   ): Promise<SalesContract> {
     const response = await api.put(`/sales-contracts/${id}`, payload);

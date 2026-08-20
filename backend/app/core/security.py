@@ -1,9 +1,11 @@
 from passlib.context import CryptContext
 from jose import JWTError, jwt
+from fastapi import HTTPException, status
+
 from app.core.config import settings
 from app.schemas.auth import TokenPayload
 
-# Configure bcrypt as the hashing algorithm
+
 pwd_context = CryptContext(
     schemes=["bcrypt"],
     deprecated="auto",
@@ -29,7 +31,13 @@ def verify_password(
         hashed_password,
     )
 
+
 def decode_access_token(token: str) -> TokenPayload:
+    """
+    Decode and validate the JWT access token.
+
+    Raises 401 when the token is expired or invalid.
+    """
     try:
         payload = jwt.decode(
             token,
@@ -38,8 +46,14 @@ def decode_access_token(token: str) -> TokenPayload:
         )
 
         return TokenPayload(
-            sub=int(payload["sub"])
+            sub=int(payload["sub"]),
         )
 
     except JWTError:
-        raise
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired authentication token",
+            headers={
+                "WWW-Authenticate": "Bearer",
+            },
+        )

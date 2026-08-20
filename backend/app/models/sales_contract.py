@@ -12,7 +12,7 @@ class SalesContract(BaseModel):
 
     __table_args__ = (
         CheckConstraint(
-            "status IN ('OPEN', 'CLOSED')",
+            "status IN ('ACTIVE', 'CLOSED')",
             name="ck_sales_contract_status",
         ),
     )
@@ -37,7 +37,7 @@ class SalesContract(BaseModel):
     status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
-        default="OPEN",
+        default="ACTIVE",
     )
 
     created_by: Mapped[int] = mapped_column(

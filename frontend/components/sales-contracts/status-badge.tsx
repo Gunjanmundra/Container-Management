@@ -11,12 +11,12 @@ export function StatusBadge({
   return (
     <Badge
       variant={
-        status === "OPEN"
+        status === "ACTIVE"
           ? "default"
           : "secondary"
       }
     >
-      {status === "OPEN" ? "Open" : "Closed"}
+      {status === "ACTIVE" ? "Active" : "Closed"}
     </Badge>
   );
 }

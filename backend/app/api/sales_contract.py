@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
@@ -8,6 +8,7 @@ from app.models.user import User
 from app.schemas.sales_contract import (
     SalesContractCreate,
     SalesContractResponse,
+    SalesContractUpdate,
 )
 from app.services.sales_contract_service import (
     sales_contract_service,
@@ -85,5 +86,58 @@ def create_sales_contract(
             user_id=current_user.id,
         )
     )
+
+    return _to_response(sales_contract)
+
+
+@router.get(
+    "/{sales_contract_id}",
+    response_model=SalesContractResponse,
+)
+def get_sales_contract(
+    sales_contract_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    sales_contract = (
+        sales_contract_service.get_sales_contract_by_id(
+            db=db,
+            sales_contract_id=sales_contract_id,
+        )
+    )
+
+    if sales_contract is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Sales contract not found",
+        )
+
+    return _to_response(sales_contract)
+
+
+@router.put(
+    "/{sales_contract_id}",
+    response_model=SalesContractResponse,
+)
+def update_sales_contract(
+    sales_contract_id: int,
+    request: SalesContractUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    sales_contract = (
+        sales_contract_service.update_sales_contract(
+            db=db,
+            sales_contract_id=sales_contract_id,
+            request=request,
+            user_id=current_user.id,
+        )
+    )
+
+    if sales_contract is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Sales contract not found",
+        )
 
     return _to_response(sales_contract)

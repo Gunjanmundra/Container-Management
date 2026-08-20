@@ -42,5 +42,24 @@ class SalesContractCreate(BaseModel):
     )
 
     status: str = Field(
-        default="OPEN",
+        default="ACTIVE",
     )
+
+
+class SalesContractUpdate(BaseModel):
+    contract_no: str = Field(
+        min_length=1,
+        max_length=50,
+    )
+
+    rate: Decimal = Field(
+        gt=0,
+        decimal_places=2,
+    )
+
+    approx_qty_mt: Decimal = Field(
+        gt=0,
+        decimal_places=2,
+    )
+
+    status: str

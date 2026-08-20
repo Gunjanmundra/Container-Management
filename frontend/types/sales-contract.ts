@@ -1,29 +1,28 @@
-export type SalesContractStatus = "OPEN" | "CLOSED";
+export type SalesContractStatus = "ACTIVE" | "CLOSED";
 
 export interface UserSummary {
-  id: string;
+  id: number;
   name: string;
 }
 
 export interface SalesContract {
-  id: string;
-  contractNo: string;
+  id: number;
+  contract_no: string;
   rate: number;
-  approxQtyMt: number;
+  approx_qty_mt: number;
   status: SalesContractStatus;
-  containerCount: number;
 
-  createdBy: UserSummary;
-  createdAt: string;
+  created_by: UserSummary;
+  created_at: string;
 
-  updatedBy?: UserSummary;
-  updatedAt: string;
+  updated_by: UserSummary;
+  updated_at: string;
 }
 
 export interface CreateSalesContractRequest {
-  contractNo: string;
+  contract_no: string;
   rate: number;
-  approxQtyMt: number;
+  approx_qty_mt: number;
   status: SalesContractStatus;
 }
 

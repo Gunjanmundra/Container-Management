@@ -5,7 +5,10 @@ from app.models.sales_contract import SalesContract
 from app.repositories.sales_contract_repository import (
     sales_contract_repository,
 )
-from app.schemas.sales_contract import SalesContractCreate
+from app.schemas.sales_contract import (
+    SalesContractCreate,
+    SalesContractUpdate,
+)
 
 
 class SalesContractService:
@@ -18,6 +21,17 @@ class SalesContractService:
         db: Session,
     ):
         return sales_contract_repository.get_all(db)
+
+    def get_sales_contract_by_id(
+        self,
+        db: Session,
+        sales_contract_id: int,
+    ) -> SalesContract | None:
+
+        return sales_contract_repository.get_by_id(
+            db=db,
+            sales_contract_id=sales_contract_id,
+        )
 
     def create_sales_contract(
         self,
@@ -49,6 +63,51 @@ class SalesContractService:
         )
 
         return sales_contract_repository.create(
+            db=db,
+            sales_contract=sales_contract,
+        )
+
+    def update_sales_contract(
+        self,
+        db: Session,
+        sales_contract_id: int,
+        request: SalesContractUpdate,
+        user_id: int,
+    ) -> SalesContract | None:
+
+        sales_contract = (
+            sales_contract_repository.get_by_id(
+                db=db,
+                sales_contract_id=sales_contract_id,
+            )
+        )
+
+        if sales_contract is None:
+            return None
+
+        existing_contract = (
+            sales_contract_repository.get_by_contract_no(
+                db=db,
+                contract_no=request.contract_no,
+            )
+        )
+
+        if (
+            existing_contract
+            and existing_contract.id != sales_contract.id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Sales contract number already exists",
+            )
+
+        sales_contract.contract_no = request.contract_no
+        sales_contract.rate = request.rate
+        sales_contract.approx_qty_mt = request.approx_qty_mt
+        sales_contract.status = request.status
+        sales_contract.updated_by = user_id
+
+        return sales_contract_repository.update(
             db=db,
             sales_contract=sales_contract,
         )
