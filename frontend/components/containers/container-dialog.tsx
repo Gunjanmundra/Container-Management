@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   Dialog,
@@ -28,11 +24,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import salesContractService from "@/services/sales-contract.service";
 import containerService from "@/services/container.service";
+
+import type { SalesContract } from "@/types/sales-contract";
 
 import type {
   ContainerArrivalStatus,
   ContainerSize,
+  CreateContainerRequest,
 } from "@/types/container";
 
 interface ContainerDialogProps {
@@ -41,44 +41,9 @@ interface ContainerDialogProps {
   onCreated: () => void;
 }
 
-interface ContainerFormData {
-  container_no: string;
-  description: string;
-  company_name: string;
+const initialForm: CreateContainerRequest = {
+  sales_contract_id: 0,
 
-  job_no: string;
-  invoice_no: string;
-
-  pol: string;
-  destination: string;
-
-  actual_qty_mt: string;
-
-  arrival_status: ContainerArrivalStatus;
-
-  eta_date: string;
-  actual_date: string;
-
-  advance_payment_amount: string;
-  advance_payment_date: string;
-
-  released_date: string;
-  released_amount: string;
-
-  bl_no: string;
-  boe_no: string;
-
-  shipping_line: string;
-  container_size: ContainerSize;
-
-  remarks: string;
-
-  free_days: string;
-
-  claims: boolean;
-}
-
-const initialFormData: ContainerFormData = {
   container_no: "",
   description: "",
   company_name: "",
@@ -89,46 +54,44 @@ const initialFormData: ContainerFormData = {
   pol: "",
   destination: "",
 
-  actual_qty_mt: "",
+  actual_qty_mt: 0,
 
   arrival_status: "PENDING",
 
-  eta_date: "",
-  actual_date: "",
+  eta_date: null,
+  actual_date: null,
 
-  advance_payment_amount: "",
-  advance_payment_date: "",
+  advance_payment_amount: null,
+  advance_payment_date: null,
 
-  released_date: "",
-  released_amount: "",
+  released_date: null,
+  released_amount: null,
 
   bl_no: "",
   boe_no: "",
 
   shipping_line: "",
+
   container_size: "20",
 
   remarks: "",
 
-  free_days: "",
+  free_days: null,
 
   claims: false,
 };
 
 function calculateLastDate(
-  actualDate: string,
-  freeDays: string
+  actualDate: string | null,
+  freeDays: number | null
 ): string {
   if (!actualDate || !freeDays) {
     return "";
   }
 
-  const days = Number(freeDays);
-
   if (
-    !Number.isInteger(days) ||
-    days < 1 ||
-    days > 31
+    freeDays < 1 ||
+    freeDays > 31
   ) {
     return "";
   }
@@ -138,13 +101,15 @@ function calculateLastDate(
   );
 
   date.setDate(
-    date.getDate() + days - 1
+    date.getDate() + freeDays - 1
   );
 
   const year = date.getFullYear();
+
   const month = String(
     date.getMonth() + 1
   ).padStart(2, "0");
+
   const day = String(
     date.getDate()
   ).padStart(2, "0");
@@ -153,20 +118,20 @@ function calculateLastDate(
 }
 
 function formatDisplayDate(
-  date: string
+  value: string
 ): string {
-  if (!date) {
+  if (!value) {
     return "";
   }
 
   const [year, month, day] =
-    date.split("-");
+    value.split("-");
 
   if (!year || !month || !day) {
-    return date;
+    return value;
   }
 
-  return `${day}/${month}/${year}`;
+  return `${day}-${month}-${year}`;
 }
 
 export function ContainerDialog({
@@ -174,130 +139,96 @@ export function ContainerDialog({
   onOpenChange,
   onCreated,
 }: ContainerDialogProps) {
-  const [formData, setFormData] =
-    useState<ContainerFormData>(
-      initialFormData
+  const [form, setForm] =
+    useState<CreateContainerRequest>(
+      initialForm
     );
 
-  const [isSubmitting, setIsSubmitting] =
+  const [
+    salesContracts,
+    setSalesContracts,
+  ] = useState<SalesContract[]>([]);
+
+  const [
+    isLoadingContracts,
+    setIsLoadingContracts,
+  ] = useState(false);
+
+  const [isSaving, setIsSaving] =
     useState(false);
 
   const [error, setError] =
     useState<string | null>(null);
 
-  const lastDateOfContainer =
-    useMemo(
-      () =>
-        calculateLastDate(
-          formData.actual_date,
-          formData.free_days
-        ),
-      [
-        formData.actual_date,
-        formData.free_days,
-      ]
-    );
-
   useEffect(() => {
     if (!open) {
-      setFormData({
-        ...initialFormData,
-      });
-
-      setError(null);
-      setIsSubmitting(false);
+      return;
     }
+
+    const loadSalesContracts =
+      async () => {
+        try {
+          setIsLoadingContracts(true);
+          setError(null);
+
+          const data =
+            await salesContractService.getAll();
+
+          const activeContracts =
+            data.filter(
+              (contract) =>
+                contract.status === "ACTIVE"
+            );
+
+          setSalesContracts(
+            activeContracts
+          );
+        } catch (error) {
+          console.error(
+            "Failed to load sales contracts:",
+            error
+          );
+
+          setError(
+            "Unable to load sales contracts."
+          );
+        } finally {
+          setIsLoadingContracts(false);
+        }
+      };
+
+    loadSalesContracts();
   }, [open]);
 
+  const lastDateOfContainer =
+    useMemo(() => {
+      return calculateLastDate(
+        form.actual_date,
+        form.free_days
+      );
+    }, [
+      form.actual_date,
+      form.free_days,
+    ]);
+
   const updateField = <
-    K extends keyof ContainerFormData
+    K extends keyof CreateContainerRequest
   >(
     field: K,
-    value: ContainerFormData[K]
+    value: CreateContainerRequest[K]
   ) => {
-    setFormData((current) => ({
+    setForm((current) => ({
       ...current,
       [field]: value,
     }));
   };
 
-  const validateForm = (): string | null => {
-    if (
-      !formData.container_no.trim()
-    ) {
-      return "Container number is required.";
-    }
+  const resetForm = () => {
+    setForm({
+      ...initialForm,
+    });
 
-    if (
-      !formData.description.trim()
-    ) {
-      return "Description is required.";
-    }
-
-    if (
-      !formData.company_name.trim()
-    ) {
-      return "Company name is required.";
-    }
-
-    if (!formData.actual_qty_mt) {
-      return "Actual quantity is required.";
-    }
-
-    const quantity = Number(
-      formData.actual_qty_mt
-    );
-
-    if (
-      Number.isNaN(quantity) ||
-      quantity < 0
-    ) {
-      return "Actual quantity must be a valid number.";
-    }
-
-    if (formData.free_days) {
-      const freeDays = Number(
-        formData.free_days
-      );
-
-      if (
-        !Number.isInteger(freeDays) ||
-        freeDays < 1 ||
-        freeDays > 31
-      ) {
-        return "Free Days must be between 1 and 31.";
-      }
-    }
-
-    if (
-      formData.advance_payment_amount
-    ) {
-      const amount = Number(
-        formData.advance_payment_amount
-      );
-
-      if (
-        Number.isNaN(amount) ||
-        amount < 0
-      ) {
-        return "Advance payment amount must be a valid number.";
-      }
-    }
-
-    if (formData.released_amount) {
-      const amount = Number(
-        formData.released_amount
-      );
-
-      if (
-        Number.isNaN(amount) ||
-        amount < 0
-      ) {
-        return "Released amount must be a valid number.";
-      }
-    }
-
-    return null;
+    setError(null);
   };
 
   const handleSubmit = async (
@@ -305,108 +236,118 @@ export function ContainerDialog({
   ) => {
     event.preventDefault();
 
-    setError(null);
+    if (!form.sales_contract_id) {
+      setError(
+        "Please select a sales contract."
+      );
+      return;
+    }
 
-    const validationError =
-      validateForm();
+    if (!form.container_no.trim()) {
+      setError(
+        "Container number is required."
+      );
+      return;
+    }
 
-    if (validationError) {
-      setError(validationError);
+    if (!form.description.trim()) {
+      setError(
+        "Description is required."
+      );
+      return;
+    }
+
+    if (!form.company_name.trim()) {
+      setError(
+        "Company name is required."
+      );
+      return;
+    }
+
+    if (
+      !form.actual_qty_mt ||
+      Number(form.actual_qty_mt) <= 0
+    ) {
+      setError(
+        "Actual quantity must be greater than 0."
+      );
+      return;
+    }
+
+    if (
+      form.free_days !== null &&
+      (form.free_days < 1 ||
+        form.free_days > 31)
+    ) {
+      setError(
+        "Free Days must be between 1 and 31."
+      );
       return;
     }
 
     try {
-      setIsSubmitting(true);
+      setIsSaving(true);
+      setError(null);
 
       await containerService.create({
+        ...form,
+
         container_no:
-          formData.container_no.trim(),
+          form.container_no.trim(),
 
         description:
-          formData.description.trim(),
+          form.description.trim(),
 
         company_name:
-          formData.company_name.trim(),
+          form.company_name.trim(),
 
         job_no:
-          formData.job_no.trim() || null,
+          form.job_no?.trim() || null,
 
         invoice_no:
-          formData.invoice_no.trim() ||
-          null,
+          form.invoice_no?.trim() || null,
 
         pol:
-          formData.pol.trim() || null,
+          form.pol?.trim() || null,
 
         destination:
-          formData.destination.trim() ||
+          form.destination?.trim() ||
           null,
-
-        actual_qty_mt: Number(
-          formData.actual_qty_mt
-        ),
-
-        arrival_status:
-          formData.arrival_status,
-
-        eta_date:
-          formData.eta_date || null,
-
-        actual_date:
-          formData.actual_date || null,
-
-        advance_payment_amount:
-          formData
-            .advance_payment_amount
-            ? Number(
-                formData.advance_payment_amount
-              )
-            : null,
-
-        advance_payment_date:
-          formData
-            .advance_payment_date ||
-          null,
-
-        released_date:
-          formData.released_date || null,
-
-        released_amount:
-          formData.released_amount
-            ? Number(
-                formData.released_amount
-              )
-            : null,
 
         bl_no:
-          formData.bl_no.trim() || null,
+          form.bl_no?.trim() || null,
 
         boe_no:
-          formData.boe_no.trim() || null,
+          form.boe_no?.trim() || null,
 
         shipping_line:
-          formData.shipping_line.trim() ||
+          form.shipping_line?.trim() ||
           null,
 
-        container_size:
-          formData.container_size,
-
         remarks:
-          formData.remarks.trim() || null,
+          form.remarks?.trim() || null,
 
-        free_days:
-          formData.free_days
+        actual_qty_mt: Number(
+          form.actual_qty_mt
+        ),
+
+        advance_payment_amount:
+          form.advance_payment_amount !==
+          null
             ? Number(
-                formData.free_days
+                form.advance_payment_amount
               )
             : null,
 
-        last_date_of_container:
-          lastDateOfContainer || null,
-
-        claims:
-          formData.claims,
+        released_amount:
+          form.released_amount !== null
+            ? Number(
+                form.released_amount
+              )
+            : null,
       });
+
+      resetForm();
 
       onCreated();
     } catch (error) {
@@ -419,295 +360,307 @@ export function ContainerDialog({
         "Unable to create container. Please try again."
       );
     } finally {
-      setIsSubmitting(false);
+      setIsSaving(false);
     }
   };
 
+  const handleOpenChange = (
+    value: boolean
+  ) => {
+    if (!value && !isSaving) {
+      resetForm();
+    }
+
+    onOpenChange(value);
+  };
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-    >
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className="
-          max-h-[92vh]
-          overflow-hidden
-          p-0
-          sm:max-w-5xl
-        "
+    !w-[92vw]
+    !max-w-6xl
+    max-h-[92vh]
+    overflow-hidden
+    p-0
+  "
       >
         {/* Header */}
+
         <DialogHeader className="border-b px-6 py-5">
-          <DialogTitle className="text-lg">
-            New Container
-          </DialogTitle>
+          <DialogTitle className="text-lg">New Container</DialogTitle>
 
           <DialogDescription>
-            Add container details and shipment
-            information.
+            Add container details and shipment information.
           </DialogDescription>
         </DialogHeader>
+
+        {/* Form */}
 
         <form
           onSubmit={handleSubmit}
           className="flex max-h-[calc(92vh-140px)] flex-col"
         >
-          {/* Scrollable content */}
-          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          {/* Scrollable Body */}
 
-            {/* Container Information */}
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            {/* Sales Contract */}
+
             <section className="rounded-lg border bg-muted/20 p-4">
               <div className="mb-4">
-                <h3 className="text-sm font-semibold">
-                  Container Information
-                </h3>
+                <h3 className="text-sm font-semibold">Sales Contract</h3>
 
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Basic container and supplier
-                  information.
+                  Select the sales contract under which this container will be
+                  added.
                 </p>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="space-y-2">
+                <Label htmlFor="sales_contract">Sales Contract *</Label>
+
+                <Select
+                  value={
+                    form.sales_contract_id ? String(form.sales_contract_id) : ""
+                  }
+                  onValueChange={(value) =>
+                    updateField("sales_contract_id", Number(value))
+                  }
+                  disabled={isLoadingContracts || isSaving}
+                >
+                  <SelectTrigger id="sales_contract" className="w-full">
+                    <SelectValue placeholder="Select sales contract">
+                      {
+                        salesContracts.find(
+                          (contract) => contract.id === form.sales_contract_id,
+                        )?.contract_no
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    {salesContracts.map((contract) => (
+                      <SelectItem key={contract.id} value={String(contract.id)}>
+                        {contract.contract_no}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </section>
+
+            {/* Container Information */}
+
+            <section className="rounded-lg border bg-muted/20 p-4">
+              <div className="mb-4">
+                <h3 className="text-sm font-semibold">Container Information</h3>
+
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Basic container and supplier information.
+                </p>
+              </div>
+
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-2">
+                {/* Container No */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="container_no">
-                    Container No. *
-                  </Label>
+                  <Label htmlFor="container_no">Container No. *</Label>
 
                   <Input
                     id="container_no"
-                    value={
-                      formData.container_no
-                    }
+                    value={form.container_no}
                     onChange={(event) =>
-                      updateField(
-                        "container_no",
-                        event.target.value
-                      )
+                      updateField("container_no", event.target.value)
                     }
                     placeholder="MSCU1234567"
+                    disabled={isSaving}
+                    required
                   />
                 </div>
 
+                {/* Size */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="container_size">
-                    Size *
-                  </Label>
+                  <Label htmlFor="container_size">Size *</Label>
 
                   <Select
-                    value={
-                      formData.container_size
-                    }
+                    value={form.container_size}
                     onValueChange={(value) =>
-                      updateField(
-                        "container_size",
-                        value as ContainerSize
-                      )
+                      updateField("container_size", value as ContainerSize)
                     }
+                    disabled={isSaving}
                   >
                     <SelectTrigger id="container_size">
                       <SelectValue />
                     </SelectTrigger>
 
                     <SelectContent>
-                      <SelectItem value="20">
-                        20
-                      </SelectItem>
+                      <SelectItem value="20">20</SelectItem>
 
-                      <SelectItem value="40">
-                        40
-                      </SelectItem>
+                      <SelectItem value="40">40</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
+                {/* Description */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="description">
-                    Description *
-                  </Label>
+                  <Label htmlFor="description">Description *</Label>
 
                   <Input
                     id="description"
-                    value={
-                      formData.description
-                    }
+                    value={form.description}
                     onChange={(event) =>
-                      updateField(
-                        "description",
-                        event.target.value
-                      )
+                      updateField("description", event.target.value)
                     }
                     placeholder="Material Name"
+                    disabled={isSaving}
+                    required
                   />
                 </div>
 
+                {/* Company */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="company_name">
-                    Company Name *
-                  </Label>
+                  <Label htmlFor="company_name">Company Name *</Label>
 
                   <Input
                     id="company_name"
-                    value={
-                      formData.company_name
-                    }
+                    value={form.company_name}
                     onChange={(event) =>
-                      updateField(
-                        "company_name",
-                        event.target.value
-                      )
+                      updateField("company_name", event.target.value)
                     }
                     placeholder="Supplier"
+                    disabled={isSaving}
+                    required
                   />
                 </div>
 
+                {/* Job */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="job_no">
-                    Job No.
-                  </Label>
+                  <Label htmlFor="job_no">Job No.</Label>
 
                   <Input
                     id="job_no"
-                    value={formData.job_no}
+                    value={form.job_no ?? ""}
                     onChange={(event) =>
-                      updateField(
-                        "job_no",
-                        event.target.value
-                      )
+                      updateField("job_no", event.target.value)
                     }
                     placeholder="CHA Job No."
+                    disabled={isSaving}
                   />
                 </div>
 
+                {/* Invoice */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="invoice_no">
-                    Invoice No.
-                  </Label>
+                  <Label htmlFor="invoice_no">Invoice No.</Label>
 
                   <Input
                     id="invoice_no"
-                    value={
-                      formData.invoice_no
-                    }
+                    value={form.invoice_no ?? ""}
                     onChange={(event) =>
-                      updateField(
-                        "invoice_no",
-                        event.target.value
-                      )
+                      updateField("invoice_no", event.target.value)
                     }
                     placeholder="Invoice No."
+                    disabled={isSaving}
                   />
                 </div>
               </div>
             </section>
 
             {/* Shipment Information */}
+
             <section className="rounded-lg border bg-muted/20 p-4">
               <div className="mb-4">
-                <h3 className="text-sm font-semibold">
-                  Shipment Information
-                </h3>
+                <h3 className="text-sm font-semibold">Shipment Information</h3>
 
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Shipping, port and document
-                  information.
+                  Shipping, port and document information.
                 </p>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="space-y-2">
-                  <Label htmlFor="shipping_line">
-                    Shipping Line
-                  </Label>
-
-                  <Input
-                    id="shipping_line"
-                    value={
-                      formData.shipping_line
-                    }
-                    onChange={(event) =>
-                      updateField(
-                        "shipping_line",
-                        event.target.value
-                      )
-                    }
-                    placeholder="Shipping Company"
-                  />
-                </div>
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-2">
+                {/* POL */}
 
                 <div className="space-y-2">
-                  <Label htmlFor="pol">
-                    Port of Loading (POL)
-                  </Label>
+                  <Label htmlFor="pol">Port of Loading (POL)</Label>
 
                   <Input
                     id="pol"
-                    value={formData.pol}
-                    onChange={(event) =>
-                      updateField(
-                        "pol",
-                        event.target.value
-                      )
-                    }
+                    value={form.pol ?? ""}
+                    onChange={(event) => updateField("pol", event.target.value)}
                     placeholder="Port of Loading"
+                    disabled={isSaving}
                   />
                 </div>
 
+                {/* Destination */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="destination">
-                    Destination
-                  </Label>
+                  <Label htmlFor="destination">Destination</Label>
 
                   <Input
                     id="destination"
-                    value={
-                      formData.destination
-                    }
+                    value={form.destination ?? ""}
                     onChange={(event) =>
-                      updateField(
-                        "destination",
-                        event.target.value
-                      )
+                      updateField("destination", event.target.value)
                     }
                     placeholder="Destination"
+                    disabled={isSaving}
                   />
                 </div>
 
+                {/* Shipping Line */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="bl_no">
-                    Bill of Lading (BL No.)
-                  </Label>
+                  <Label htmlFor="shipping_line">Shipping Line</Label>
+
+                  <Input
+                    id="shipping_line"
+                    value={form.shipping_line ?? ""}
+                    onChange={(event) =>
+                      updateField("shipping_line", event.target.value)
+                    }
+                    placeholder="Shipping Company"
+                    disabled={isSaving}
+                  />
+                </div>
+
+                {/* BL */}
+
+                <div className="space-y-2">
+                  <Label htmlFor="bl_no">Bill of Lading (BL No.)</Label>
 
                   <Input
                     id="bl_no"
-                    value={formData.bl_no}
+                    value={form.bl_no ?? ""}
                     onChange={(event) =>
-                      updateField(
-                        "bl_no",
-                        event.target.value
-                      )
+                      updateField("bl_no", event.target.value)
                     }
                     placeholder="BL Number"
+                    disabled={isSaving}
                   />
                 </div>
 
+                {/* BOE */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="boe_no">
-                    Bill of Entry (BOE No.)
-                  </Label>
+                  <Label htmlFor="boe_no">Bill of Entry (BOE No.)</Label>
 
                   <Input
                     id="boe_no"
-                    value={formData.boe_no}
+                    value={form.boe_no ?? ""}
                     onChange={(event) =>
-                      updateField(
-                        "boe_no",
-                        event.target.value
-                      )
+                      updateField("boe_no", event.target.value)
                     }
                     placeholder="BOE Number"
+                    disabled={isSaving}
                   />
                 </div>
+
+                {/* Quantity */}
 
                 <div className="space-y-2">
                   <Label htmlFor="actual_qty_mt">
@@ -719,22 +672,20 @@ export function ContainerDialog({
                     type="number"
                     min="0"
                     step="0.01"
-                    value={
-                      formData.actual_qty_mt
-                    }
+                    value={form.actual_qty_mt}
                     onChange={(event) =>
-                      updateField(
-                        "actual_qty_mt",
-                        event.target.value
-                      )
+                      updateField("actual_qty_mt", Number(event.target.value))
                     }
                     placeholder="100.00"
+                    disabled={isSaving}
+                    required
                   />
                 </div>
               </div>
             </section>
 
             {/* Arrival & Release */}
+
             <section className="rounded-lg border bg-muted/20 p-4">
               <div className="mb-4">
                 <h3 className="text-sm font-semibold">
@@ -742,96 +693,78 @@ export function ContainerDialog({
                 </h3>
 
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Track arrival, free days and
-                  container release.
+                  Track arrival, free days and container release.
                 </p>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-2">
+                {/* Status */}
+
                 <div className="space-y-2">
-                  <Label>
-                    Arrival Status *
-                  </Label>
+                  <Label>Arrival Status *</Label>
 
                   <Select
-                    value={
-                      formData.arrival_status
-                    }
+                    value={form.arrival_status}
                     onValueChange={(value) =>
                       updateField(
                         "arrival_status",
-                        value as ContainerArrivalStatus
+                        value as ContainerArrivalStatus,
                       )
                     }
+                    disabled={isSaving}
                   >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
 
                     <SelectContent>
-                      <SelectItem value="PENDING">
-                        Pending
-                      </SelectItem>
+                      <SelectItem value="PENDING">Pending</SelectItem>
 
-                      <SelectItem value="IN_TRANSIT">
-                        In Transit
-                      </SelectItem>
+                      <SelectItem value="IN_TRANSIT">In Transit</SelectItem>
 
-                      <SelectItem value="DELIVERED">
-                        Delivered
-                      </SelectItem>
+                      <SelectItem value="DELIVERED">Delivered</SelectItem>
 
-                      <SelectItem value="DELAYED">
-                        Delayed
-                      </SelectItem>
+                      <SelectItem value="DELAYED">Delayed</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
+                {/* ETA */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="eta_date">
-                    ETA Date
-                  </Label>
+                  <Label htmlFor="eta_date">ETA Date</Label>
 
                   <Input
                     id="eta_date"
                     type="date"
-                    value={
-                      formData.eta_date
-                    }
+                    value={form.eta_date ?? ""}
                     onChange={(event) =>
-                      updateField(
-                        "eta_date",
-                        event.target.value
-                      )
+                      updateField("eta_date", event.target.value || null)
                     }
+                    disabled={isSaving}
                   />
                 </div>
 
+                {/* Actual Date */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="actual_date">
-                    Actual Date
-                  </Label>
+                  <Label htmlFor="actual_date">Actual Date</Label>
 
                   <Input
                     id="actual_date"
                     type="date"
-                    value={
-                      formData.actual_date
-                    }
+                    value={form.actual_date ?? ""}
                     onChange={(event) =>
-                      updateField(
-                        "actual_date",
-                        event.target.value
-                      )
+                      updateField("actual_date", event.target.value || null)
                     }
+                    disabled={isSaving}
                   />
                 </div>
 
+                {/* Free Days */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="free_days">
-                    Free Days
-                  </Label>
+                  <Label htmlFor="free_days">Free Days</Label>
 
                   <Input
                     id="free_days"
@@ -839,16 +772,15 @@ export function ContainerDialog({
                     min="1"
                     max="31"
                     step="1"
-                    value={
-                      formData.free_days
-                    }
+                    value={form.free_days ?? ""}
                     onChange={(event) =>
                       updateField(
                         "free_days",
-                        event.target.value
+                        event.target.value ? Number(event.target.value) : null,
                       )
                     }
                     placeholder="1 - 31"
+                    disabled={isSaving}
                   />
 
                   <p className="text-[11px] text-muted-foreground">
@@ -856,17 +788,13 @@ export function ContainerDialog({
                   </p>
                 </div>
 
+                {/* Last Date */}
+
                 <div className="space-y-2">
-                  <Label>
-                    Last Date of Container
-                  </Label>
+                  <Label>Last Date of Container</Label>
 
                   <Input
-                    value={
-                      formatDisplayDate(
-                        lastDateOfContainer
-                      )
-                    }
+                    value={formatDisplayDate(lastDateOfContainer)}
                     readOnly
                     placeholder="Calculated automatically"
                     className="bg-muted/50 text-muted-foreground"
@@ -877,64 +805,60 @@ export function ContainerDialog({
                   </p>
                 </div>
 
+                {/* Released Date */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="released_date">
-                    Released Date
-                  </Label>
+                  <Label htmlFor="released_date">Released Date</Label>
 
                   <Input
                     id="released_date"
                     type="date"
-                    value={
-                      formData.released_date
-                    }
+                    value={form.released_date ?? ""}
                     onChange={(event) =>
-                      updateField(
-                        "released_date",
-                        event.target.value
-                      )
+                      updateField("released_date", event.target.value || null)
                     }
+                    disabled={isSaving}
                   />
                 </div>
 
+                {/* Released Amount */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="released_amount">
-                    Released Amount
-                  </Label>
+                  <Label htmlFor="released_amount">Released Amount</Label>
 
                   <Input
                     id="released_amount"
                     type="number"
                     min="0"
                     step="0.01"
-                    value={
-                      formData.released_amount
-                    }
+                    value={form.released_amount ?? ""}
                     onChange={(event) =>
                       updateField(
                         "released_amount",
-                        event.target.value
+                        event.target.value ? Number(event.target.value) : null,
                       )
                     }
                     placeholder="1000.00"
+                    disabled={isSaving}
                   />
                 </div>
               </div>
             </section>
 
-            {/* Payment */}
+            {/* Payment Information */}
+
             <section className="rounded-lg border bg-muted/20 p-4">
               <div className="mb-4">
-                <h3 className="text-sm font-semibold">
-                  Payment Information
-                </h3>
+                <h3 className="text-sm font-semibold">Payment Information</h3>
 
                 <p className="mt-1 text-xs text-muted-foreground">
                   Advance payment details.
                 </p>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-2">
+                {/* Advance Amount */}
+
                 <div className="space-y-2">
                   <Label htmlFor="advance_payment_amount">
                     Advance Payment Amount
@@ -945,18 +869,19 @@ export function ContainerDialog({
                     type="number"
                     min="0"
                     step="0.01"
-                    value={
-                      formData.advance_payment_amount
-                    }
+                    value={form.advance_payment_amount ?? ""}
                     onChange={(event) =>
                       updateField(
                         "advance_payment_amount",
-                        event.target.value
+                        event.target.value ? Number(event.target.value) : null,
                       )
                     }
                     placeholder="500.00"
+                    disabled={isSaving}
                   />
                 </div>
+
+                {/* Advance Date */}
 
                 <div className="space-y-2">
                   <Label htmlFor="advance_payment_date">
@@ -966,21 +891,21 @@ export function ContainerDialog({
                   <Input
                     id="advance_payment_date"
                     type="date"
-                    value={
-                      formData.advance_payment_date
-                    }
+                    value={form.advance_payment_date ?? ""}
                     onChange={(event) =>
                       updateField(
                         "advance_payment_date",
-                        event.target.value
+                        event.target.value || null,
                       )
                     }
+                    disabled={isSaving}
                   />
                 </div>
               </div>
             </section>
 
             {/* Additional Information */}
+
             <section className="rounded-lg border bg-muted/20 p-4">
               <div className="mb-4">
                 <h3 className="text-sm font-semibold">
@@ -993,24 +918,24 @@ export function ContainerDialog({
               </div>
 
               <div className="space-y-4">
+                {/* Remarks */}
+
                 <div className="space-y-2">
-                  <Label htmlFor="remarks">
-                    Remarks
-                  </Label>
+                  <Label htmlFor="remarks">Remarks</Label>
 
                   <Textarea
                     id="remarks"
-                    value={formData.remarks}
+                    value={form.remarks ?? ""}
                     onChange={(event) =>
-                      updateField(
-                        "remarks",
-                        event.target.value
-                      )
+                      updateField("remarks", event.target.value)
                     }
                     placeholder="Add notes or additional information..."
-                    rows={3}
+                    rows={4}
+                    disabled={isSaving}
                   />
                 </div>
+
+                {/* Claims */}
 
                 <label
                   htmlFor="claims"
@@ -1029,51 +954,45 @@ export function ContainerDialog({
                   "
                 >
                   <div>
-                    <p className="text-sm font-medium">
-                      Claim Taken
-                    </p>
+                    <p className="text-sm font-medium">Claim Taken</p>
 
                     <p className="text-xs text-muted-foreground">
-                      A claim has been taken
-                      against this container.
+                      A claim has been taken against this container.
                     </p>
                   </div>
 
                   <input
                     id="claims"
                     type="checkbox"
-                    checked={formData.claims}
+                    checked={form.claims}
                     onChange={(event) =>
-                      updateField(
-                        "claims",
-                        event.target.checked
-                      )
+                      updateField("claims", event.target.checked)
                     }
+                    disabled={isSaving}
                     className="h-4 w-4 cursor-pointer"
                   />
                 </label>
               </div>
             </section>
 
+            {/* Error */}
+
             {error && (
               <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3">
-                <p className="text-sm text-destructive">
-                  {error}
-                </p>
+                <p className="text-sm text-destructive">{error}</p>
               </div>
             )}
           </div>
 
           {/* Footer */}
+
           <DialogFooter className="border-t bg-muted/20 px-6 py-4">
             <Button
               type="button"
               variant="outline"
               className="cursor-pointer"
-              onClick={() =>
-                onOpenChange(false)
-              }
-              disabled={isSubmitting}
+              onClick={() => handleOpenChange(false)}
+              disabled={isSaving}
             >
               Cancel
             </Button>
@@ -1081,11 +1000,9 @@ export function ContainerDialog({
             <Button
               type="submit"
               className="cursor-pointer"
-              disabled={isSubmitting}
+              disabled={isSaving || isLoadingContracts}
             >
-              {isSubmitting
-                ? "Creating..."
-                : "Create Container"}
+              {isSaving ? "Creating..." : "Create Container"}
             </Button>
           </DialogFooter>
         </form>

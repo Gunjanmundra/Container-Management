@@ -143,6 +143,10 @@ export function ContainerTable({
             <TableHeader>
               <TableRow>
                 <TableHead>
+                  Contract No
+                </TableHead>
+
+                <TableHead>
                   Container No
                 </TableHead>
 
@@ -187,15 +191,16 @@ export function ContainerTable({
                     key={container.id}
                   >
                     <TableCell className="font-medium">
-                      {
-                        container.container_no
-                      }
+                      {container.sales_contract_no ||
+                        "-"}
+                    </TableCell>
+
+                    <TableCell className="font-medium">
+                      {container.container_no}
                     </TableCell>
 
                     <TableCell>
-                      {
-                        container.company_name
-                      }
+                      {container.company_name}
                     </TableCell>
 
                     <TableCell>
@@ -209,10 +214,8 @@ export function ContainerTable({
                     </TableCell>
 
                     <TableCell>
-                      {
-                        container.destination ||
-                        "-"
-                      }
+                      {container.destination ||
+                        "-"}
                     </TableCell>
 
                     <TableCell>

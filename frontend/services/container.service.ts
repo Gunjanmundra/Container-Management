@@ -1,19 +1,47 @@
 import api from "@/lib/axios";
 
-import type { Container } from "@/types/container";
+import type {
+  Container,
+  CreateContainerRequest,
+  UpdateContainerRequest,
+} from "@/types/container";
 
-const containerService = {
-  async getAll(): Promise<Container[]> {
-    const response =
-      await api.get<Container[]>(
-        "/containers"
-      );
+class ContainerService {
+  async getAll(
+    search?: string,
+    arrivalStatus?: string,
+    salesContractId?: number
+  ): Promise<Container[]> {
+    const response = await api.get<Container[]>(
+      "/containers",
+      {
+        params: {
+          ...(search
+            ? { search }
+            : {}),
+
+          ...(arrivalStatus
+            ? {
+                arrival_status:
+                  arrivalStatus,
+              }
+            : {}),
+
+          ...(salesContractId
+            ? {
+                sales_contract_id:
+                  salesContractId,
+              }
+            : {}),
+        },
+      }
+    );
 
     return response.data;
-  },
+  }
 
   async getById(
-    id: string
+    id: number
   ): Promise<Container> {
     const response =
       await api.get<Container>(
@@ -21,32 +49,32 @@ const containerService = {
       );
 
     return response.data;
-  },
+  }
 
   async create(
-    data: Partial<Container>
+    payload: CreateContainerRequest
   ): Promise<Container> {
     const response =
       await api.post<Container>(
         "/containers",
-        data
+        payload
       );
 
     return response.data;
-  },
+  }
 
   async update(
-    id: string,
-    data: Partial<Container>
+    id: number,
+    payload: UpdateContainerRequest
   ): Promise<Container> {
     const response =
       await api.put<Container>(
         `/containers/${id}`,
-        data
+        payload
       );
 
     return response.data;
-  },
-};
+  }
+}
 
-export default containerService;
+export default new ContainerService();

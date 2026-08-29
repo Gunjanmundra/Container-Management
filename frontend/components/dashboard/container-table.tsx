@@ -1,15 +1,29 @@
 import Table from "@/components/ui/common/table";
 import Badge from "@/components/ui/common/badge";
-import { Container } from "@/types/container";
 
-const containers: Container[] = [
+interface DashboardContainer {
+  id: number;
+  containerNo: string;
+  company: string;
+  origin: string;
+  destination: string;
+  status:
+    | "PENDING"
+    | "IN_TRANSIT"
+    | "DELIVERED"
+    | "DELAYED";
+  eta: string;
+  amount: number;
+}
+
+const containers: DashboardContainer[] = [
   {
     id: 1,
     containerNo: "MSCU1234567",
     company: "ABC Logistics",
     origin: "Mumbai",
     destination: "Dubai",
-    status: "In Transit",
+    status: "IN_TRANSIT",
     eta: "20 Jul 2026",
     amount: 120000,
   },
@@ -19,7 +33,7 @@ const containers: Container[] = [
     company: "XYZ Exports",
     origin: "Chennai",
     destination: "Singapore",
-    status: "Delivered",
+    status: "DELIVERED",
     eta: "12 Jul 2026",
     amount: 98000,
   },
@@ -29,7 +43,7 @@ const containers: Container[] = [
     company: "Global Shipping",
     origin: "Delhi",
     destination: "Rotterdam",
-    status: "Delayed",
+    status: "DELAYED",
     eta: "25 Jul 2026",
     amount: 150000,
   },
@@ -39,7 +53,7 @@ const containers: Container[] = [
     company: "Ocean Cargo",
     origin: "Kolkata",
     destination: "Hamburg",
-    status: "Pending",
+    status: "PENDING",
     eta: "30 Jul 2026",
     amount: 175000,
   },
@@ -49,7 +63,7 @@ const containers: Container[] = [
     company: "Ocean Freight Ltd",
     origin: "Mumbai",
     destination: "London",
-    status: "In Transit",
+    status: "IN_TRANSIT",
     eta: "05 Aug 2026",
     amount: 210000,
   },
@@ -61,13 +75,33 @@ export default function ContainerTable() {
       <>
         <thead className="bg-slate-50">
           <tr className="text-sm uppercase tracking-wide text-gray-500">
-            <th className="px-6 py-4 text-sm font-semibold uppercase tracking-wider text-gray-500 text-left">Container</th>
-            <th className="px-6 py-4 text-sm font-semibold uppercase tracking-wider text-gray-500 text-left">Company</th>
-            <th className="px-6 py-4 text-sm font-semibold uppercase tracking-wider text-gray-500 text-left">Origin</th>
-            <th className="px-6 py-4 text-sm font-semibold uppercase tracking-wider text-gray-500 text-left">Destination</th>
-            <th className="px-6 py-4 text-sm font-semibold uppercase tracking-wider text-gray-500 text-left">Status</th>
-            <th className="px-6 py-4 text-sm font-semibold uppercase tracking-wider text-gray-500 text-left">ETA</th>
-            <th className="px-6 py-4 text-sm font-semibold uppercase tracking-wider text-gray-500 text-right">Amount</th>
+            <th className="px-6 py-4 text-left text-sm font-semibold uppercase tracking-wider text-gray-500">
+              Container
+            </th>
+
+            <th className="px-6 py-4 text-left text-sm font-semibold uppercase tracking-wider text-gray-500">
+              Company
+            </th>
+
+            <th className="px-6 py-4 text-left text-sm font-semibold uppercase tracking-wider text-gray-500">
+              Origin
+            </th>
+
+            <th className="px-6 py-4 text-left text-sm font-semibold uppercase tracking-wider text-gray-500">
+              Destination
+            </th>
+
+            <th className="px-6 py-4 text-left text-sm font-semibold uppercase tracking-wider text-gray-500">
+              Status
+            </th>
+
+            <th className="px-6 py-4 text-left text-sm font-semibold uppercase tracking-wider text-gray-500">
+              ETA
+            </th>
+
+            <th className="px-6 py-4 text-right text-sm font-semibold uppercase tracking-wider text-gray-500">
+              Amount
+            </th>
           </tr>
         </thead>
 
@@ -75,26 +109,39 @@ export default function ContainerTable() {
           {containers.map((container) => (
             <tr
               key={container.id}
-              className="border-t border-gray-200 hover:bg-gray-50 transition-colors"
+              className="border-t border-gray-200 transition-colors hover:bg-gray-50"
             >
               <td className="px-6 py-4 font-semibold text-gray-900">
                 {container.containerNo}
               </td>
 
-              <td className="px-6 py-4 text-gray-500">{container.company}</td>
-
-              <td className="px-6 py-4 text-gray-500">{container.origin}</td>
-
-              <td className="px-6 py-4 text-gray-500">{container.destination}</td>
-
               <td className="px-6 py-4 text-gray-500">
-                <Badge status={container.status} />
+                {container.company}
               </td>
 
-              <td className="px-6 py-4 text-gray-500">{container.eta}</td>
+              <td className="px-6 py-4 text-gray-500">
+                {container.origin}
+              </td>
+
+              <td className="px-6 py-4 text-gray-500">
+                {container.destination}
+              </td>
+
+              <td className="px-6 py-4 text-gray-500">
+                <Badge
+                  status={container.status}
+                />
+              </td>
+
+              <td className="px-6 py-4 text-gray-500">
+                {container.eta}
+              </td>
 
               <td className="px-6 py-4 text-right font-semibold text-gray-500">
-                ₹{container.amount.toLocaleString("en-IN")}
+                ₹
+                {container.amount.toLocaleString(
+                  "en-IN"
+                )}
               </td>
             </tr>
           ))}

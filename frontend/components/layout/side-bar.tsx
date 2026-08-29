@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+
 import {
   LayoutDashboard,
   Package,
@@ -20,45 +21,56 @@ const menuItems = [
     title: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
+    implemented: true,
   },
   {
     title: "Sales Contracts",
     href: "/sales-contracts",
     icon: FileText,
+    implemented: true,
   },
   {
     title: "Containers",
     href: "/containers",
     icon: Package,
+    implemented: true,
   },
   {
     title: "Tracking",
     href: "/tracking",
     icon: Truck,
+    implemented: false,
   },
   {
     title: "Documents",
     href: "/documents",
     icon: FileText,
+    implemented: false,
   },
   {
     title: "Users",
     href: "/users",
     icon: Users,
+    implemented: false,
   },
   {
     title: "Settings",
     href: "/settings",
     icon: Settings,
+    implemented: false,
   },
 ];
 
 interface SidebarProps {
   collapsed: boolean;
-  setCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
+  setCollapsed: React.Dispatch<
+    React.SetStateAction<boolean>
+  >;
 
   mobileOpen: boolean;
-  setMobileOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setMobileOpen: React.Dispatch<
+    React.SetStateAction<boolean>
+  >;
 }
 
 export default function Sidebar({
@@ -125,16 +137,28 @@ export default function Sidebar({
 
           {/* Mobile Close */}
           <button
-            onClick={() => setMobileOpen(false)}
+            type="button"
+            onClick={() =>
+              setMobileOpen(false)
+            }
             className="rounded-lg p-2 hover:bg-gray-100 lg:hidden"
+            aria-label="Close menu"
           >
             <X size={20} />
           </button>
 
           {/* Desktop Collapse */}
           <button
-            onClick={() => setCollapsed(!collapsed)}
+            type="button"
+            onClick={() =>
+              setCollapsed(!collapsed)
+            }
             className="hidden rounded-lg p-2 hover:bg-gray-100 lg:block"
+            aria-label={
+              collapsed
+                ? "Expand sidebar"
+                : "Collapse sidebar"
+            }
           >
             {collapsed ? (
               <PanelLeftOpen size={20} />
@@ -157,6 +181,11 @@ export default function Sidebar({
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    prefetch={
+                      item.implemented
+                        ? undefined
+                        : false
+                    }
                     onClick={closeMobileMenu}
                     className={`
                       flex
@@ -184,7 +213,9 @@ export default function Sidebar({
                     <Icon size={20} />
 
                     {!collapsed && (
-                      <span>{item.title}</span>
+                      <span>
+                        {item.title}
+                      </span>
                     )}
                   </Link>
                 </li>
@@ -202,7 +233,7 @@ export default function Sidebar({
                 : "gap-3"
             }`}
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-600 text-white font-semibold">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-600 font-semibold text-white">
               G
             </div>
 
@@ -220,6 +251,7 @@ export default function Sidebar({
           </div>
 
           <button
+            type="button"
             className={`flex w-full items-center rounded-xl px-4 py-3 text-red-600 hover:bg-red-50 ${
               collapsed
                 ? "justify-center"

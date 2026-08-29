@@ -1,10 +1,15 @@
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import BaseModel
 from app.models.user import User
+
+
+if TYPE_CHECKING:
+    from app.models.container import Container
 
 
 class SalesContract(BaseModel):
@@ -56,6 +61,11 @@ class SalesContract(BaseModel):
 
     updated_by_user: Mapped[User] = relationship(
         foreign_keys=[updated_by],
+    )
+
+    containers: Mapped[list["Container"]] = relationship(
+        "Container",
+        back_populates="sales_contract",
     )
 
     def __repr__(self) -> str:

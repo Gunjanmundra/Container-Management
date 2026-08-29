@@ -1,9 +1,5 @@
-import Sidebar from "@/components/layout/side-bar";
+import { redirect } from "next/navigation";
 
 export default function Home() {
-  return (
-    <div className="flex">
-      <Sidebar />
-    </div>
-  );
+  redirect("/dashboard");
 }

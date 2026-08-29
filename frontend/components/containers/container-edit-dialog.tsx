@@ -29,12 +29,15 @@ import {
 } from "@/components/ui/select";
 
 import containerService from "@/services/container.service";
+import salesContractService from "@/services/sales-contract.service";
 
 import type {
   Container,
   ContainerArrivalStatus,
   ContainerSize,
 } from "@/types/container";
+
+import type { SalesContract } from "@/types/sales-contract";
 
 interface ContainerEditDialogProps {
   container: Container | null;
@@ -44,6 +47,8 @@ interface ContainerEditDialogProps {
 }
 
 interface ContainerFormData {
+  sales_contract_id: number;
+
   container_no: string;
   description: string;
   company_name: string;
@@ -107,9 +112,11 @@ function calculateLastDate(
   );
 
   const year = date.getFullYear();
+
   const month = String(
     date.getMonth() + 1
   ).padStart(2, "0");
+
   const day = String(
     date.getDate()
   ).padStart(2, "0");
@@ -141,13 +148,16 @@ function formatDisplayDate(
     return value;
   }
 
-  return `${day}/${month}/${year}`;
+  return `${day}-${month}-${year}`;
 }
 
 function createFormData(
   container: Container
 ): ContainerFormData {
   return {
+    sales_contract_id:
+      container.sales_contract_id,
+
     container_no:
       container.container_no,
 
@@ -204,7 +214,8 @@ function createFormData(
       ),
 
     released_amount:
-      container.released_amount !== null
+      container.released_amount !==
+      null
         ? String(
             container.released_amount
           )
@@ -241,31 +252,107 @@ export function ContainerEditDialog({
   onOpenChange,
   onUpdated,
 }: ContainerEditDialogProps) {
-  const [formData, setFormData] =
-    useState<ContainerFormData | null>(
-      null
-    );
+  const [
+    formData,
+    setFormData,
+  ] = useState<ContainerFormData | null>(
+    null
+  );
 
-  const [isSubmitting, setIsSubmitting] =
-    useState(false);
+  const [
+    salesContracts,
+    setSalesContracts,
+  ] = useState<SalesContract[]>([]);
+
+  const [
+    isLoadingContracts,
+    setIsLoadingContracts,
+  ] = useState(false);
+
+  const [
+    isSubmitting,
+    setIsSubmitting,
+  ] = useState(false);
 
   const [error, setError] =
     useState<string | null>(null);
 
   useEffect(() => {
-    if (container && open) {
-      setFormData(
-        createFormData(container)
-      );
+    if (!container || !open) {
+      if (!open) {
+        setFormData(null);
+        setError(null);
+        setIsSubmitting(false);
+        setSalesContracts([]);
+      }
 
-      setError(null);
+      return;
     }
 
-    if (!open) {
-      setFormData(null);
-      setError(null);
-      setIsSubmitting(false);
-    }
+    setFormData(
+      createFormData(container)
+    );
+
+    setError(null);
+
+    const loadSalesContracts =
+      async () => {
+        try {
+          setIsLoadingContracts(true);
+
+          const data =
+            await salesContractService.getAll();
+
+          const activeContracts =
+            data.filter(
+              (contract) =>
+                contract.status ===
+                "ACTIVE"
+            );
+
+          /*
+           * Keep the currently selected
+           * contract available even if it
+           * is CLOSED.
+           */
+          const currentContract =
+            data.find(
+              (contract) =>
+                contract.id ===
+                container.sales_contract_id
+            );
+
+          const contracts =
+            currentContract &&
+            !activeContracts.some(
+              (contract) =>
+                contract.id ===
+                currentContract.id
+            )
+              ? [
+                  currentContract,
+                  ...activeContracts,
+                ]
+              : activeContracts;
+
+          setSalesContracts(
+            contracts
+          );
+        } catch (error) {
+          console.error(
+            "Failed to load sales contracts:",
+            error
+          );
+
+          setError(
+            "Unable to load sales contracts."
+          );
+        } finally {
+          setIsLoadingContracts(false);
+        }
+      };
+
+    loadSalesContracts();
   }, [container, open]);
 
   const lastDateOfContainer =
@@ -304,6 +391,10 @@ export function ContainerEditDialog({
   const validateForm = (): string | null => {
     if (!formData) {
       return "Container data is unavailable.";
+    }
+
+    if (!formData.sales_contract_id) {
+      return "Sales contract is required.";
     }
 
     if (!formData.container_no.trim()) {
@@ -403,6 +494,9 @@ export function ContainerEditDialog({
       await containerService.update(
         container.id,
         {
+          sales_contract_id:
+            formData.sales_contract_id,
+
           container_no:
             formData.container_no.trim(),
 
@@ -413,14 +507,16 @@ export function ContainerEditDialog({
             formData.company_name.trim(),
 
           job_no:
-            formData.job_no.trim() || null,
+            formData.job_no.trim() ||
+            null,
 
           invoice_no:
             formData.invoice_no.trim() ||
             null,
 
           pol:
-            formData.pol.trim() || null,
+            formData.pol.trim() ||
+            null,
 
           destination:
             formData.destination.trim() ||
@@ -440,20 +536,19 @@ export function ContainerEditDialog({
             formData.actual_date || null,
 
           advance_payment_amount:
-            formData
-              .advance_payment_amount
+            formData.advance_payment_amount
               ? Number(
                   formData.advance_payment_amount
                 )
               : null,
 
           advance_payment_date:
-            formData
-              .advance_payment_date ||
+            formData.advance_payment_date ||
             null,
 
           released_date:
-            formData.released_date || null,
+            formData.released_date ||
+            null,
 
           released_amount:
             formData.released_amount
@@ -463,10 +558,12 @@ export function ContainerEditDialog({
               : null,
 
           bl_no:
-            formData.bl_no.trim() || null,
+            formData.bl_no.trim() ||
+            null,
 
           boe_no:
-            formData.boe_no.trim() || null,
+            formData.boe_no.trim() ||
+            null,
 
           shipping_line:
             formData.shipping_line.trim() ||
@@ -476,7 +573,8 @@ export function ContainerEditDialog({
             formData.container_size,
 
           remarks:
-            formData.remarks.trim() || null,
+            formData.remarks.trim() ||
+            null,
 
           free_days:
             formData.free_days
@@ -484,9 +582,6 @@ export function ContainerEditDialog({
                   formData.free_days
                 )
               : null,
-
-          last_date_of_container:
-            lastDateOfContainer || null,
 
           claims:
             formData.claims,
@@ -519,20 +614,22 @@ export function ContainerEditDialog({
     >
       <DialogContent
         className="
+          !w-[92vw]
+          !max-w-6xl
           max-h-[92vh]
           overflow-hidden
           p-0
-          sm:max-w-5xl
         "
       >
+        {/* Header */}
         <DialogHeader className="border-b px-6 py-5">
           <DialogTitle className="text-lg">
             Edit Container
           </DialogTitle>
 
           <DialogDescription>
-            Update container and shipment
-            information.
+            Update container details and
+            shipment information.
           </DialogDescription>
         </DialogHeader>
 
@@ -540,7 +637,91 @@ export function ContainerEditDialog({
           onSubmit={handleSubmit}
           className="flex max-h-[calc(92vh-140px)] flex-col"
         >
+          {/* Scrollable Body */}
           <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+
+            {/* Sales Contract */}
+            <section className="rounded-lg border bg-muted/20 p-4">
+              <div className="mb-4">
+                <h3 className="text-sm font-semibold">
+                  Sales Contract
+                </h3>
+
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Select the sales contract
+                  under which this container
+                  is registered.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-sales_contract">
+                  Sales Contract *
+                </Label>
+
+                <Select
+                  value={
+                    formData.sales_contract_id
+                      ? String(
+                          formData.sales_contract_id
+                        )
+                      : ""
+                  }
+                  onValueChange={(value) =>
+                    updateField(
+                      "sales_contract_id",
+                      Number(value)
+                    )
+                  }
+                  disabled={
+                    isLoadingContracts ||
+                    isSubmitting
+                  }
+                >
+                  <SelectTrigger
+                    id="edit-sales_contract"
+                    className="w-full"
+                  >
+                    <SelectValue
+                      placeholder={
+                        isLoadingContracts
+                          ? "Loading contracts..."
+                          : "Select sales contract"
+                      }
+                    >
+                      {
+                        salesContracts.find(
+                          (contract) =>
+                            contract.id ===
+                            formData.sales_contract_id
+                        )?.contract_no
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    {salesContracts.map(
+                      (contract) => (
+                        <SelectItem
+                          key={contract.id}
+                          value={String(
+                            contract.id
+                          )}
+                        >
+                          {contract.contract_no}
+
+                          {contract.status ===
+                          "CLOSED"
+                            ? " (Closed)"
+                            : ""}
+                        </SelectItem>
+                      )
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            </section>
+
             {/* Container Information */}
             <section className="rounded-lg border bg-muted/20 p-4">
               <div className="mb-4">
@@ -554,7 +735,9 @@ export function ContainerEditDialog({
                 </p>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-2">
+
+                {/* Container No */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-container_no">
                     Container No. *
@@ -571,9 +754,13 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="MSCU1234567"
+                    disabled={isSubmitting}
+                    required
                   />
                 </div>
 
+                {/* Size */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-container_size">
                     Size *
@@ -589,8 +776,11 @@ export function ContainerEditDialog({
                         value as ContainerSize
                       )
                     }
+                    disabled={isSubmitting}
                   >
-                    <SelectTrigger id="edit-container_size">
+                    <SelectTrigger
+                      id="edit-container_size"
+                    >
                       <SelectValue />
                     </SelectTrigger>
 
@@ -606,6 +796,7 @@ export function ContainerEditDialog({
                   </Select>
                 </div>
 
+                {/* Description */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-description">
                     Description *
@@ -622,9 +813,13 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="Material Name"
+                    disabled={isSubmitting}
+                    required
                   />
                 </div>
 
+                {/* Company */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-company_name">
                     Company Name *
@@ -641,9 +836,13 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="Supplier"
+                    disabled={isSubmitting}
+                    required
                   />
                 </div>
 
+                {/* Job */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-job_no">
                     Job No.
@@ -651,16 +850,21 @@ export function ContainerEditDialog({
 
                   <Input
                     id="edit-job_no"
-                    value={formData.job_no}
+                    value={
+                      formData.job_no
+                    }
                     onChange={(event) =>
                       updateField(
                         "job_no",
                         event.target.value
                       )
                     }
+                    placeholder="CHA Job No."
+                    disabled={isSubmitting}
                   />
                 </div>
 
+                {/* Invoice */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-invoice_no">
                     Invoice No.
@@ -677,6 +881,8 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="Invoice No."
+                    disabled={isSubmitting}
                   />
                 </div>
               </div>
@@ -695,26 +901,9 @@ export function ContainerEditDialog({
                 </p>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="space-y-2">
-                  <Label htmlFor="edit-shipping_line">
-                    Shipping Line
-                  </Label>
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-2">
 
-                  <Input
-                    id="edit-shipping_line"
-                    value={
-                      formData.shipping_line
-                    }
-                    onChange={(event) =>
-                      updateField(
-                        "shipping_line",
-                        event.target.value
-                      )
-                    }
-                  />
-                </div>
-
+                {/* POL */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-pol">
                     Port of Loading (POL)
@@ -729,9 +918,12 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="Port of Loading"
+                    disabled={isSubmitting}
                   />
                 </div>
 
+                {/* Destination */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-destination">
                     Destination
@@ -748,9 +940,34 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="Destination"
+                    disabled={isSubmitting}
                   />
                 </div>
 
+                {/* Shipping Line */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit-shipping_line">
+                    Shipping Line
+                  </Label>
+
+                  <Input
+                    id="edit-shipping_line"
+                    value={
+                      formData.shipping_line
+                    }
+                    onChange={(event) =>
+                      updateField(
+                        "shipping_line",
+                        event.target.value
+                      )
+                    }
+                    placeholder="Shipping Company"
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                {/* BL */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-bl_no">
                     Bill of Lading (BL No.)
@@ -765,9 +982,12 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="BL Number"
+                    disabled={isSubmitting}
                   />
                 </div>
 
+                {/* BOE */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-boe_no">
                     Bill of Entry (BOE No.)
@@ -782,9 +1002,12 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="BOE Number"
+                    disabled={isSubmitting}
                   />
                 </div>
 
+                {/* Quantity */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-actual_qty_mt">
                     Actual Qty (Metric Ton) *
@@ -804,12 +1027,15 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="100.00"
+                    disabled={isSubmitting}
+                    required
                   />
                 </div>
               </div>
             </section>
 
-            {/* Arrival & Release */}
+            {/* Arrival & Container Release */}
             <section className="rounded-lg border bg-muted/20 p-4">
               <div className="mb-4">
                 <h3 className="text-sm font-semibold">
@@ -817,12 +1043,14 @@ export function ContainerEditDialog({
                 </h3>
 
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Arrival, free days and release
-                  information.
+                  Track arrival, free days and
+                  container release.
                 </p>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-2">
+
+                {/* Status */}
                 <div className="space-y-2">
                   <Label>
                     Arrival Status *
@@ -838,6 +1066,7 @@ export function ContainerEditDialog({
                         value as ContainerArrivalStatus
                       )
                     }
+                    disabled={isSubmitting}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -863,6 +1092,7 @@ export function ContainerEditDialog({
                   </Select>
                 </div>
 
+                {/* ETA */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-eta_date">
                     ETA Date
@@ -871,16 +1101,20 @@ export function ContainerEditDialog({
                   <Input
                     id="edit-eta_date"
                     type="date"
-                    value={formData.eta_date}
+                    value={
+                      formData.eta_date
+                    }
                     onChange={(event) =>
                       updateField(
                         "eta_date",
                         event.target.value
                       )
                     }
+                    disabled={isSubmitting}
                   />
                 </div>
 
+                {/* Actual Date */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-actual_date">
                     Actual Date
@@ -898,9 +1132,11 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    disabled={isSubmitting}
                   />
                 </div>
 
+                {/* Free Days */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-free_days">
                     Free Days
@@ -921,6 +1157,8 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="1 - 31"
+                    disabled={isSubmitting}
                   />
 
                   <p className="text-[11px] text-muted-foreground">
@@ -928,6 +1166,7 @@ export function ContainerEditDialog({
                   </p>
                 </div>
 
+                {/* Last Date */}
                 <div className="space-y-2">
                   <Label>
                     Last Date of Container
@@ -938,8 +1177,8 @@ export function ContainerEditDialog({
                       lastDateOfContainer
                     )}
                     readOnly
-                    className="bg-muted/50 text-muted-foreground"
                     placeholder="Calculated automatically"
+                    className="bg-muted/50 text-muted-foreground"
                   />
 
                   <p className="text-[11px] text-muted-foreground">
@@ -947,6 +1186,7 @@ export function ContainerEditDialog({
                   </p>
                 </div>
 
+                {/* Released Date */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-released_date">
                     Released Date
@@ -964,9 +1204,11 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    disabled={isSubmitting}
                   />
                 </div>
 
+                {/* Released Amount */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-released_amount">
                     Released Amount
@@ -986,12 +1228,14 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="1000.00"
+                    disabled={isSubmitting}
                   />
                 </div>
               </div>
             </section>
 
-            {/* Payment */}
+            {/* Payment Information */}
             <section className="rounded-lg border bg-muted/20 p-4">
               <div className="mb-4">
                 <h3 className="text-sm font-semibold">
@@ -1003,7 +1247,9 @@ export function ContainerEditDialog({
                 </p>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-2">
+
+                {/* Advance Amount */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-advance_payment_amount">
                     Advance Payment Amount
@@ -1023,9 +1269,12 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    placeholder="500.00"
+                    disabled={isSubmitting}
                   />
                 </div>
 
+                {/* Advance Date */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-advance_payment_date">
                     Advance Payment Date
@@ -1043,6 +1292,7 @@ export function ContainerEditDialog({
                         event.target.value
                       )
                     }
+                    disabled={isSubmitting}
                   />
                 </div>
               </div>
@@ -1061,6 +1311,8 @@ export function ContainerEditDialog({
               </div>
 
               <div className="space-y-4">
+
+                {/* Remarks */}
                 <div className="space-y-2">
                   <Label htmlFor="edit-remarks">
                     Remarks
@@ -1068,7 +1320,9 @@ export function ContainerEditDialog({
 
                   <Textarea
                     id="edit-remarks"
-                    value={formData.remarks}
+                    value={
+                      formData.remarks
+                    }
                     onChange={(event) =>
                       updateField(
                         "remarks",
@@ -1076,10 +1330,12 @@ export function ContainerEditDialog({
                       )
                     }
                     placeholder="Add notes or additional information..."
-                    rows={3}
+                    rows={4}
+                    disabled={isSubmitting}
                   />
                 </div>
 
+                {/* Claims */}
                 <label
                   htmlFor="edit-claims"
                   className="
@@ -1110,19 +1366,23 @@ export function ContainerEditDialog({
                   <input
                     id="edit-claims"
                     type="checkbox"
-                    checked={formData.claims}
+                    checked={
+                      formData.claims
+                    }
                     onChange={(event) =>
                       updateField(
                         "claims",
                         event.target.checked
                       )
                     }
+                    disabled={isSubmitting}
                     className="h-4 w-4 cursor-pointer"
                   />
                 </label>
               </div>
             </section>
 
+            {/* Error */}
             {error && (
               <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3">
                 <p className="text-sm text-destructive">
@@ -1132,6 +1392,7 @@ export function ContainerEditDialog({
             )}
           </div>
 
+          {/* Footer */}
           <DialogFooter className="border-t bg-muted/20 px-6 py-4">
             <Button
               type="button"
@@ -1148,7 +1409,10 @@ export function ContainerEditDialog({
             <Button
               type="submit"
               className="cursor-pointer"
-              disabled={isSubmitting}
+              disabled={
+                isSubmitting ||
+                isLoadingContracts
+              }
             >
               {isSubmitting
                 ? "Saving..."

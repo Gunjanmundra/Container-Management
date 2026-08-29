@@ -118,7 +118,9 @@ export function ContainerViewDialog({
         </DialogHeader>
 
         <div className="max-h-[calc(92vh-110px)] space-y-5 overflow-y-auto px-6 py-5">
+
           {/* Container Information */}
+
           <section className="rounded-lg border bg-muted/20 p-4">
             <div className="mb-4">
               <h3 className="text-sm font-semibold">
@@ -132,6 +134,14 @@ export function ContainerViewDialog({
             </div>
 
             <div className="grid gap-5 md:grid-cols-3">
+
+              <DetailItem
+                label="Sales Contract"
+                value={
+                  container.sales_contract_no
+                }
+              />
+
               <DetailItem
                 label="Container No."
                 value={
@@ -173,6 +183,7 @@ export function ContainerViewDialog({
           </section>
 
           {/* Shipment Information */}
+
           <section className="rounded-lg border bg-muted/20 p-4">
             <div className="mb-4">
               <h3 className="text-sm font-semibold">
@@ -225,6 +236,7 @@ export function ContainerViewDialog({
           </section>
 
           {/* Arrival & Release */}
+
           <section className="rounded-lg border bg-muted/20 p-4">
             <div className="mb-4">
               <h3 className="text-sm font-semibold">
@@ -293,6 +305,7 @@ export function ContainerViewDialog({
           </section>
 
           {/* Payment Information */}
+
           <section className="rounded-lg border bg-muted/20 p-4">
             <div className="mb-4">
               <h3 className="text-sm font-semibold">
@@ -322,6 +335,7 @@ export function ContainerViewDialog({
           </section>
 
           {/* Additional Information */}
+
           <section className="rounded-lg border bg-muted/20 p-4">
             <div className="mb-4">
               <h3 className="text-sm font-semibold">
@@ -366,7 +380,8 @@ export function ContainerViewDialog({
             </div>
           </section>
 
-          {/* Future modules */}
+          {/* Future Modules */}
+
           <section className="rounded-lg border border-dashed p-4">
             <div>
               <h3 className="text-sm font-semibold">
