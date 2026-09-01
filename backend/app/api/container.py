@@ -43,7 +43,9 @@ def _to_response(
             container.sales_contract_id
         ),
 
-        sales_contract_no=container.sales_contract.contract_no,
+        sales_contract_no=(
+            container.sales_contract.contract_no
+        ),
 
         container_no=(
             container.container_no
@@ -120,6 +122,8 @@ def _to_response(
         ),
 
         claims=container.claims,
+
+        is_active=container.is_active,
 
         created_by={
             "id": container.created_by_user.id,
@@ -269,3 +273,24 @@ def update_container(
     )
 
     return _to_response(container)
+
+
+@router.patch(
+    "/{container_id}/deactivate",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def deactivate_container(
+    container_id: int,
+
+    db: Session = Depends(get_db),
+
+    current_user: User = Depends(
+        get_current_active_user,
+    ),
+):
+
+    container_service.deactivate(
+        db=db,
+        container_id=container_id,
+        user_id=current_user.id,
+    )

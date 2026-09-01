@@ -126,6 +126,8 @@ class ContainerResponse(ContainerBase):
 
     last_date_of_container: date | None
 
+    is_active: bool
+
     created_by: ContainerUserResponse
     created_at: datetime
 

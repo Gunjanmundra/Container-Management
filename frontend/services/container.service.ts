@@ -75,6 +75,14 @@ class ContainerService {
 
     return response.data;
   }
+
+  async deactivate(
+    id: number
+  ): Promise<void> {
+    await api.patch(
+      `/containers/${id}/deactivate`
+    );
+  }
 }
 
 export default new ContainerService();

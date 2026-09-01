@@ -30,6 +30,9 @@ class ContainerRepository:
                     Container.sales_contract
                 ),
             )
+            .where(
+                Container.is_active.is_(True)
+            )
         )
 
         if search:
@@ -150,6 +153,17 @@ class ContainerRepository:
             db=db,
             container_id=container.id,
         )
+
+    def deactivate(
+        self,
+        db: Session,
+        container: Container,
+    ) -> None:
+
+        container.is_active = False
+
+        db.add(container)
+        db.commit()
 
 
 container_repository = ContainerRepository()

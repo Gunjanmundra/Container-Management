@@ -263,6 +263,8 @@ class ContainerService:
 
             claims=data.claims,
 
+            is_active=True,
+
             created_by=user_id,
             updated_by=user_id,
         )
@@ -445,6 +447,39 @@ class ContainerService:
         )
 
         return container_repository.update(
+            db=db,
+            container=container,
+        )
+
+    def deactivate(
+        self,
+        db: Session,
+        container_id: int,
+        user_id: int,
+    ) -> None:
+
+        container = (
+            container_repository.get_by_id(
+                db=db,
+                container_id=container_id,
+            )
+        )
+
+        if container is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Container not found.",
+            )
+
+        if not container.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Container is already inactive.",
+            )
+
+        container.updated_by = user_id
+
+        container_repository.deactivate(
             db=db,
             container=container,
         )

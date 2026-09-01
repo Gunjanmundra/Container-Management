@@ -164,6 +164,14 @@ class Container(BaseModel):
         default=False,
     )
 
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="true",
+        index=True,
+    )
+
     created_by: Mapped[int] = mapped_column(
         ForeignKey("users.id"),
         nullable=False,

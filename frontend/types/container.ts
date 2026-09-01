@@ -53,6 +53,8 @@ export interface Container {
 
   claims: boolean;
 
+  is_active: boolean;
+
   created_by: ContainerUser;
   created_at: string;
 
