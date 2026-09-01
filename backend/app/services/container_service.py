@@ -451,7 +451,7 @@ class ContainerService:
             container=container,
         )
 
-    def deactivate(
+    def delete(
         self,
         db: Session,
         container_id: int,
@@ -479,7 +479,7 @@ class ContainerService:
 
         container.updated_by = user_id
 
-        container_repository.deactivate(
+        container_repository.delete(
             db=db,
             container=container,
         )

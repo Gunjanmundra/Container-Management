@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.container import Container
@@ -154,7 +154,7 @@ class ContainerRepository:
             container_id=container.id,
         )
 
-    def deactivate(
+    def delete(
         self,
         db: Session,
         container: Container,
@@ -164,6 +164,21 @@ class ContainerRepository:
 
         db.add(container)
         db.commit()
+
+    def count_active_by_sales_contract(
+        self,
+        db: Session,
+        sales_contract_id: int,
+    ) -> int:
+        stmt = (
+            select(func.count(Container.id))
+            .where(
+                Container.sales_contract_id == sales_contract_id,
+                Container.is_active.is_(True),
+            )
+        )
+
+        return db.scalar(stmt) or 0
 
 
 container_repository = ContainerRepository()

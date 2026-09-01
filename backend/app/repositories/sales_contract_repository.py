@@ -20,6 +20,9 @@ class SalesContractRepository:
                 joinedload(SalesContract.created_by_user),
                 joinedload(SalesContract.updated_by_user),
             )
+            .where(
+                SalesContract.is_active.is_(True)
+            )
             .order_by(SalesContract.id.desc())
         )
 
@@ -37,7 +40,10 @@ class SalesContractRepository:
                 joinedload(SalesContract.created_by_user),
                 joinedload(SalesContract.updated_by_user),
             )
-            .where(SalesContract.id == sales_contract_id)
+            .where(
+                SalesContract.id == sales_contract_id,
+                SalesContract.is_active.is_(True),
+            )
         )
 
         return db.scalar(stmt)
@@ -85,6 +91,17 @@ class SalesContractRepository:
             db=db,
             sales_contract_id=sales_contract.id,
         )
+
+    def delete(
+        self,
+        db: Session,
+        sales_contract: SalesContract,
+    ) -> None:
+
+        sales_contract.is_active = False
+
+        db.add(sales_contract)
+        db.commit()
 
 
 sales_contract_repository = SalesContractRepository()

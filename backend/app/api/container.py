@@ -276,10 +276,10 @@ def update_container(
 
 
 @router.patch(
-    "/{container_id}/deactivate",
+    "/{container_id}/delete",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def deactivate_container(
+def delete_container(
     container_id: int,
 
     db: Session = Depends(get_db),
@@ -289,7 +289,7 @@ def deactivate_container(
     ),
 ):
 
-    container_service.deactivate(
+    container_service.delete(
         db=db,
         container_id=container_id,
         user_id=current_user.id,

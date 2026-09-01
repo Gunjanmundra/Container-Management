@@ -76,11 +76,11 @@ class ContainerService {
     return response.data;
   }
 
-  async deactivate(
+  async delete(
     id: number
   ): Promise<void> {
     await api.patch(
-      `/containers/${id}/deactivate`
+      `/containers/${id}/delete`
     );
   }
 }

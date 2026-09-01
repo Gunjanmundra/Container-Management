@@ -30,6 +30,10 @@ class SalesContractService {
     const response = await api.put(`/sales-contracts/${id}`, payload);
     return response.data;
   }
+
+  async delete(id: number): Promise<void> {
+    await api.delete(`/sales-contracts/${id}`);
+  }
 }
 
 export default new SalesContractService();

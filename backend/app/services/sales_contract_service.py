@@ -5,6 +5,7 @@ from app.models.sales_contract import SalesContract
 from app.repositories.sales_contract_repository import (
     sales_contract_repository,
 )
+from app.repositories.container_repository import container_repository
 from app.schemas.sales_contract import (
     SalesContractCreate,
     SalesContractUpdate,
@@ -108,6 +109,48 @@ class SalesContractService:
         sales_contract.updated_by = user_id
 
         return sales_contract_repository.update(
+            db=db,
+            sales_contract=sales_contract,
+        )
+
+    def delete_sales_contract(
+        self,
+        db: Session,
+        sales_contract_id: int,
+        user_id: int,
+    ) -> None:
+        sales_contract = sales_contract_repository.get_by_id(
+            db=db,
+            sales_contract_id=sales_contract_id,
+        )
+
+        if sales_contract is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Sales contract not found",
+            )
+
+        active_container_count = (
+            container_repository.count_active_by_sales_contract(
+                db=db,
+                sales_contract_id=sales_contract_id,
+            )
+        )
+
+        if active_container_count > 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Cannot delete Sales Contract "
+                    f"{sales_contract.contract_no} because it has "
+                    f"{active_container_count} active container"
+                    f"{'s' if active_container_count != 1 else ''} linked to it. "
+                    "Please delete the linked containers first."
+                ),
+            )
+
+        sales_contract.updated_by = user_id
+        sales_contract_repository.delete(
             db=db,
             sales_contract=sales_contract,
         )

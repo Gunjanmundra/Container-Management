@@ -141,3 +141,24 @@ def update_sales_contract(
         )
 
     return _to_response(sales_contract)
+
+@router.delete(
+    "/{sales_contract_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_sales_contract(
+    sales_contract_id: int,
+
+    db: Session = Depends(get_db),
+
+    current_user: User = Depends(
+        get_current_active_user,
+    ),
+):
+    sales_contract_service.delete_sales_contract(
+        db=db,
+        sales_contract_id=sales_contract_id,
+        user_id=current_user.id,
+    )
+
+    return None

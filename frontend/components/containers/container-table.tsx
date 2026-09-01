@@ -28,9 +28,11 @@ import {
 } from "@/components/ui/dialog";
 
 import {
+  Delete,
   Eye,
   Pencil,
   Power,
+  Trash2,
 } from "lucide-react";
 
 import { StatusBadge } from "./status-badge";
@@ -70,23 +72,23 @@ export function ContainerTable({
   ] = useState(false);
 
   const [
-    deactivateDialogOpen,
-    setDeactivateDialogOpen,
+    deleteDialogOpen,
+    setDeleteDialogOpen,
   ] = useState(false);
 
   const [
-    containerToDeactivate,
-    setContainerToDeactivate,
+    containerToDelete,
+    setContainerToDelete,
   ] = useState<Container | null>(null);
 
   const [
-    isDeactivating,
-    setIsDeactivating,
+    isDeleting,
+    setIsDeleting,
   ] = useState(false);
 
   const [
-    deactivateError,
-    setDeactivateError,
+    deleteError,
+    setDeleteError,
   ] = useState<string | null>(null);
 
   const handleView = (
@@ -103,15 +105,15 @@ export function ContainerTable({
     setEditDialogOpen(true);
   };
 
-  const handleDeactivate = (
+  const handleDelete = (
     container: Container
   ) => {
-    setContainerToDeactivate(
+    setContainerToDelete(
       container
     );
 
-    setDeactivateError(null);
-    setDeactivateDialogOpen(true);
+    setDeleteError(null);
+    setDeleteDialogOpen(true);
   };
 
   const handleViewDialogChange = (
@@ -134,18 +136,18 @@ export function ContainerTable({
     }
   };
 
-  const handleDeactivateDialogChange = (
+  const handleDeleteDialogChange = (
     open: boolean
   ) => {
-    if (isDeactivating) {
+    if (isDeleting) {
       return;
     }
 
-    setDeactivateDialogOpen(open);
+    setDeleteDialogOpen(open);
 
     if (!open) {
-      setContainerToDeactivate(null);
-      setDeactivateError(null);
+      setContainerToDelete(null);
+      setDeleteError(null);
     }
   };
 
@@ -155,39 +157,39 @@ export function ContainerTable({
     onUpdated();
   };
 
-  const handleDeactivateConfirm =
+  const handleDeleteConfirm =
     async () => {
-      if (!containerToDeactivate) {
+      if (!containerToDelete) {
         return;
       }
 
       try {
-        setIsDeactivating(true);
-        setDeactivateError(null);
+        setIsDeleting(true);
+        setDeleteError(null);
 
-        await containerService.deactivate(
-          containerToDeactivate.id
+        await containerService.delete(
+          containerToDelete.id
         );
 
-        setDeactivateDialogOpen(false);
-        setContainerToDeactivate(null);
+        setDeleteDialogOpen(false);
+        setContainerToDelete(null);
 
         onUpdated();
       } catch (error: any) {
         console.error(
-          "Failed to deactivate container:",
+          "Failed to delete container:",
           error
         );
 
         const message =
           error?.response?.data?.detail;
 
-        setDeactivateError(
+        setDeleteError(
           message ||
-            "Unable to deactivate container. Please try again."
+            "Unable to delete container. Please try again."
         );
       } finally {
-        setIsDeactivating(false);
+        setIsDeleting(false);
       }
     };
 
@@ -366,19 +368,19 @@ export function ContainerTable({
                           <Pencil className="h-4 w-4" />
                         </Button>
 
-                        {/* Deactivate */}
+                        {/* Delete */}
                         <Button
                           variant="ghost"
                           size="icon"
                           className="cursor-pointer text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          aria-label={`Deactivate ${container.container_no}`}
+                          aria-label={`Delete ${container.container_no}`}
                           onClick={() =>
-                            handleDeactivate(
+                            handleDelete(
                               container
                             )
                           }
                         >
-                          <Power className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </TableCell>
@@ -411,25 +413,25 @@ export function ContainerTable({
         }
       />
 
-      {/* Deactivate Confirmation */}
+      {/* Delete Confirmation */}
       <Dialog
-        open={deactivateDialogOpen}
+        open={deleteDialogOpen}
         onOpenChange={
-          handleDeactivateDialogChange
+          handleDeleteDialogChange
         }
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              Deactivate Container?
+              Delete Container?
             </DialogTitle>
 
             <DialogDescription>
               Are you sure you want to
-              deactivate container{" "}
+              delete container{" "}
               <span className="font-medium text-foreground">
                 {
-                  containerToDeactivate?.container_no
+                  containerToDelete?.container_no
                 }
               </span>
               ?
@@ -441,9 +443,9 @@ export function ContainerTable({
             </DialogDescription>
           </DialogHeader>
 
-          {deactivateError && (
+          {deleteError && (
             <p className="text-sm text-destructive">
-              {deactivateError}
+              {deleteError}
             </p>
           )}
 
@@ -453,11 +455,11 @@ export function ContainerTable({
               variant="outline"
               className="cursor-pointer"
               onClick={() =>
-                handleDeactivateDialogChange(
+                handleDeleteDialogChange(
                   false
                 )
               }
-              disabled={isDeactivating}
+              disabled={isDeleting}
             >
               Cancel
             </Button>
@@ -467,13 +469,13 @@ export function ContainerTable({
               variant="destructive"
               className="cursor-pointer"
               onClick={
-                handleDeactivateConfirm
+                handleDeleteConfirm
               }
-              disabled={isDeactivating}
+              disabled={isDeleting}
             >
-              {isDeactivating
-                ? "Deactivating..."
-                : "Deactivate"}
+              {isDeleting
+                ? "Deleting..."
+                : "Delete"}
             </Button>
           </DialogFooter>
         </DialogContent>
